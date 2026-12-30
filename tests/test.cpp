@@ -20,13 +20,14 @@ static void require(const bool ok, const char *what) {
     }
 }
 
-static void check(const std::vector<Val> &input) {
+static void check(const std::vector<Val> &input, unsigned seed = 0) {
     auto expected = input;
     std::ranges::sort(expected);
     for (const auto sort : {qs::seq, qs::par}) {
         std::vector a(input.size() + 2, MAGIC_NUMBER);
         std::copy(input.begin(), input.end(), a.begin() + 1);
-        sort(a.data() + 1, input.size());
+        std::mt19937 rng(seed);
+        sort(a.data() + 1, input.size(), rng);
         require(a.front() == MAGIC_NUMBER && a.back() == MAGIC_NUMBER, "sort bounds");
         require(
             std::equal(expected.begin(), expected.end(), a.begin() + 1),
@@ -61,7 +62,22 @@ static void check_partition(const std::vector<Val> &a, Val p) {
         "scatter result");
 }
 
+static void check_ninther_counterexample() {
+    constexpr int k = 1 << 13;
+    std::vector<Val> a;
+    for (int i = 0; i < 8; i++) {
+        for (int j = k; j > 0; j--) a.push_back(j);
+    }
+    a.push_back(0);
+
+    std::mt19937 x(0), y(1);
+    require(qs::pivot(a.data(), a.size(), x) != qs::pivot(a.data(), a.size(), y), "fixed pivot");
+    check(a, 0);
+    check(a, 1);
+}
+
 int main() {
+    check_ninther_counterexample();
     Sz combs = 1;
     for (Sz n = 0; n <= 9; ++n, combs *= 3) {
         for (Sz code = 0; code < combs; ++code) {
@@ -106,7 +122,7 @@ int main() {
         x = static_cast<Val>(rng() % 1779) - 889;
     }
     for (int repeat = 0; repeat < 8; ++repeat) {
-        check(a);
+        check(a, repeat);
     }
     std::cout << "PASS " << checked << " arrays, workers=" << parlay::num_workers() << '\n';
 }

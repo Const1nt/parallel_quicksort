@@ -21,12 +21,13 @@ int main(int argc, char **argv) {
     for (auto &x : a) {
         x = static_cast<qs::Val>(std::int64_t(rng()) + std::numeric_limits<qs::Val>::min());
     }
+    std::mt19937 pivot_rng(rng());
     auto expected = a;
     const auto start = std::chrono::steady_clock::now();
     if (mode == "seq") {
-        qs::seq(a.data(), n);
+        qs::seq(a.data(), n, pivot_rng);
     } else {
-        qs::par(a.data(), n);
+        qs::par(a.data(), n, pivot_rng);
     }
     const double seconds = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - start).count();
